@@ -1,0 +1,107 @@
+# Dependabot version updates: weekly, for both cargo lockfiles (the crate's and the fuzz
+# workspace's) and the GitHub Actions workflows. Patch and minor releases come in separate pull
+# requests, so a release that breaks the build holds back only its own kind; the crates that have
+# broken builds elsewhere come in small groups of their own; a major comes alone.
+#
+# Security updates are never grouped: every group applies to version updates only (`applies-to`),
+# so each security update comes in a pull request of its own as soon as its advisory is out.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [patch]
+      actions-minor:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor]
+    commit-message:
+      prefix: ci
+
+  # The crate: every crate in its lockfile, the transitive ones too (`dependency-type: all`), so
+  # the lockfile keeps the newest releases and the small groups have members. This entry alone
+  # changes requirements in Cargo.toml.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    allow:
+      - dependency-type: all
+    ignore:
+      # zeroize 1.9.2 is skipped on purpose (a known regression); later releases are proposed as
+      # usual. "=1.9.2" is that one version: a bare "1.9.2" is a caret range in Cargo's syntax and
+      # would hold back every later 1.x release too.
+      - dependency-name: zeroize
+        versions: ["=1.9.2"]
+    groups:
+      # Majors stay separate: each is a reviewed API change. The groups take minor and patch
+      # releases only, the first that matches a crate wins, and the small ones come first.
+      cargo-syn:
+        applies-to: version-updates
+        patterns: ["bindgen", "prettyplease", "syn", "proc-macro2", "quote"]
+        update-types: [minor, patch]
+      cargo-zstd:
+        applies-to: version-updates
+        patterns: ["zstd", "zstd-safe", "zstd-sys"]
+        update-types: [minor, patch]
+      cargo-windows:
+        applies-to: version-updates
+        patterns: ["windows-sys", "windows-link", "windows-targets", "windows_*"]
+        update-types: [minor, patch]
+      cargo-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [patch]
+      cargo-minor:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor]
+    commit-message:
+      prefix: chore(deps)
+
+  # The fuzz workspace: its own lockfile, which reaches the crate by path. Lockfile updates only:
+  # Dependabot reads the crate's Cargo.toml through that path, and a requirement change from here
+  # would edit it without the crate's lockfile. libfuzzer-sys moves to a new major by hand.
+  - package-ecosystem: cargo
+    directory: /fuzz
+    schedule:
+      interval: weekly
+      day: monday
+    versioning-strategy: lockfile-only
+    allow:
+      - dependency-type: all
+    ignore:
+      # As in the crate's entry: zeroize 1.9.2 alone.
+      - dependency-name: zeroize
+        versions: ["=1.9.2"]
+    groups:
+      cargo-fuzz-syn:
+        applies-to: version-updates
+        patterns: ["bindgen", "prettyplease", "syn", "proc-macro2", "quote"]
+        update-types: [minor, patch]
+      cargo-fuzz-zstd:
+        applies-to: version-updates
+        patterns: ["zstd", "zstd-safe", "zstd-sys"]
+        update-types: [minor, patch]
+      cargo-fuzz-windows:
+        applies-to: version-updates
+        patterns: ["windows-sys", "windows-link", "windows-targets", "windows_*"]
+        update-types: [minor, patch]
+      cargo-fuzz-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [patch]
+      cargo-fuzz-minor:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor]
+    commit-message:
+      prefix: chore(fuzz)

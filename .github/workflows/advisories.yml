@@ -1,0 +1,72 @@
+name: Advisories
+
+# `cargo deny check advisories` over both lockfiles (deny.toml: vulnerabilities, yanked,
+# unmaintained and unsound crates all fail): daily, against the moving RustSec database, so a new
+# advisory or a yanked release shows up without waiting for a change here; on every change to the
+# lockfiles, the manifests, deny.toml or this workflow; and on demand.
+on:
+  schedule:
+    - cron: "29 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "fuzz/Cargo.toml"
+      - "fuzz/Cargo.lock"
+      - "deny.toml"
+      - ".github/workflows/advisories.yml"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "fuzz/Cargo.toml"
+      - "fuzz/Cargo.lock"
+      - "deny.toml"
+      - ".github/workflows/advisories.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: advisories-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  advisories:
+    name: Advisories (every lockfile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # Actions pinned by commit (Dependabot keeps them current).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-deny@0.22.3
+
+      - name: Check advisories (Cargo.lock)
+        run: cargo deny --locked check advisories
+
+      # deny.toml's exceptions (none today) are the crate's; the fuzz workspace's graph need not
+      # contain the crate an exception names, so one it doesn't encounter is allowed here, while the
+      # step above keeps an unused exception an error. It runs even when that step fails, so one
+      # run reports both lockfiles.
+      - name: Check advisories (fuzz/Cargo.lock)
+        if: ${{ !cancelled() }}
+        run: >-
+          cargo deny --locked --manifest-path fuzz/Cargo.toml --config deny.toml
+          check --allow advisory-not-detected advisories

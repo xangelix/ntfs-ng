@@ -26,7 +26,7 @@ criterion = "0.8.2"
 
 # Instruction counts of the parsers (benches/instructions.rs), under Valgrind: Linux only.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-gungraun = "0.20.0"
+gungraun = "0.20.1"
 
 [lints.rust]
 unsafe_code = "forbid"
