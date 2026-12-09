@@ -1,0 +1,6 @@
+# zizmor configuration (https://docs.zizmor.sh/configuration/).
+rules:
+  # Dependabot proposes a release as soon as it is out, on the weekly schedule: dependabot.yml
+  # sets no cooldown on purpose.
+  dependabot-cooldown:
+    disable: true
