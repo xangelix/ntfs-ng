@@ -1,0 +1,18 @@
+# cargo-deny policy for the advisories check: the Advisories workflow
+# (.github/workflows/advisories.yml) runs `cargo deny check advisories` over
+# both lockfiles (Cargo.lock, fuzz/Cargo.lock) daily, against the moving
+# RustSec database, and on every change to them.
+#
+# Every exception added below names its reason; adding one is a reviewed
+# change.
+
+[advisories]
+# Vulnerabilities always fail; yanked, unmaintained and unsound crates fail
+# as well.
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+# An exception that no longer matches anything fails, so none outlives its
+# reason.
+unused-ignored-advisory = "deny"
+ignore = []
