@@ -22,6 +22,28 @@ for (id, link) in files.table.links() {
 # Ok::<(), ntfs_ng::Error>(())
 ```
 
+## Which one do I need?
+
+| | Use | You get |
+|---|---|---|
+| Files with everything about them | [`files::Files`](src/files.rs) | Every name with its file's size, allocated size, all four times (created, modified, changed, accessed), file attributes and reparse tag; deleted files too, if you ask for them |
+| Disk usage | [`usage::Usage`](src/usage.rs) | Every live name with its file's size, allocated size, and created and modified times, in about a third of the memory |
+| Anything else | your own [`scan::Projection`](src/scan.rs) | Exactly the fields you read from each record; extension records are yours to fold in |
+
+Start with `Files`. `Usage` leaves out the access time and the file attributes on purpose, to
+stay small; with `files` from the example above, they are right there:
+
+```rust
+use ntfs_ng::{time::unix_seconds_u32, value::file_attributes};
+
+for (_, link) in files.table.links() {
+    let file = files.table.file(link.file).unwrap();
+    let accessed = unix_seconds_u32(file.times.accessed);
+    let hidden = file.attributes & file_attributes::HIDDEN != 0;
+    println!("{} last accessed {accessed}, hidden: {hidden}", link.name);
+}
+```
+
 ## Why another NTFS crate
 
 The same `$MFT` can be read very differently:
